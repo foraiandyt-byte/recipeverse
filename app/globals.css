@@ -1,0 +1,8 @@
+@import "tailwindcss";
+:root{--bg:#faf7ee;--ink:#25231f;--accent:#a9491d;--olive:#66713a;--line:#ddd6c4}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1c19;--ink:#f2eee2;--accent:#e28b58;--olive:#aab675;--line:#3b382f}}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.02em}
+input:not([type=checkbox]),textarea{display:block;width:100%;border:1px solid var(--line);border-radius:6px;padding:.6rem;background:transparent}
+button{background:var(--accent);color:var(--bg);border-radius:6px;padding:.6rem 1.1rem;font-weight:600;cursor:pointer}
+:focus-visible{outline:2px solid var(--olive);outline-offset:2px}
