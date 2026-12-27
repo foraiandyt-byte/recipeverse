@@ -48,3 +48,38 @@ export async function createRecipe(form: FormData) {
   const { data: p } = await supabase.from("profiles").select("username").eq("id", user.id).single();
   redirect(`/@${p!.username}/${slug}`);
 }
+
+export async function updateRecipe(id: string, form: FormData) {
+  const supabase = await db();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const back = (m: string): never => redirect(`/recipes/edit/${id}?msg=${encodeURIComponent(m)}`);
+  const parsed = Recipe.safeParse(Object.fromEntries(form as any));
+  const message = String(form.get("message") ?? "").trim().slice(0, 120);
+  if (!parsed.success || !message) back("Please check your fields.");
+  const { data: old } = await supabase.from("recipes").select("slug,cover_url,ingredients(id),cooking_steps(id)").eq("id", id).eq("owner_id", user.id).single();
+  if (!old) redirect("/");
+  const { ingredients, steps, ...fields } = parsed.data!;
+  let cover_url: string | null = old.cover_url;
+  const file = form.get("cover") as File | null;
+  if (file && file.size > 0) {
+    if (file.size > 2_000_000 || !["image/jpeg", "image/png", "image/webp"].includes(file.type)) back("Use a JPG, PNG or WebP under 2 MB.");
+    const path = `${user.id}/${crypto.randomUUID()}`;
+    const bucket = supabase.storage.from("recipes");
+    if ((await bucket.upload(path, file!, { contentType: file!.type })).error) back("The photo did not upload.");
+    cover_url = bucket.getPublicUrl(path).data.publicUrl;
+  }
+  // Add the new rows before removing the old ones, so a failure loses nothing.
+  const a = await supabase.from("ingredients").insert(ingredients.map((name, position) => ({ recipe_id: id, name, position })));
+  const b = await supabase.from("cooking_steps").insert(steps.map((body, position) => ({ recipe_id: id, body, position })));
+  if (a.error || b.error) back("Saving failed. Check the recipe for repeated lines.");
+  await supabase.from("ingredients").delete().in("id", old.ingredients.map((x: any) => x.id));
+  await supabase.from("cooking_steps").delete().in("id", old.cooking_steps.map((x: any) => x.id));
+  const { error } = await supabase.from("recipes").update({ ...fields, cover_url, updated_at: new Date().toISOString() }).eq("id", id);
+  if (error) back("Saving failed.");
+  const { count } = await supabase.from("recipe_versions").select("*", { count: "exact", head: true }).eq("recipe_id", id);
+  const v = await supabase.from("recipe_versions").insert({ recipe_id: id, author_id: user.id, version: `1.${count ?? 0}`, message, snapshot: { ...fields, cover_url, ingredients, steps } });
+  if (v.error) back("Recipe saved, but its history entry failed.");
+  const { data: p } = await supabase.from("profiles").select("username").eq("id", user.id).single();
+  redirect(`/@${p!.username}/${old.slug}`);
+}
