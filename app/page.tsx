@@ -15,8 +15,9 @@ export default async function Home() {
           <li key={r.id}><Link href={`/@${r.profiles.username}/${r.slug}`}>
             {r.cover_url && <img src={r.cover_url} alt="" className="aspect-square w-full rounded-lg object-cover" />}
             <h2 className="text-xl">{r.title}</h2>
-            <p>@{r.profiles.username} · {r.cook_minutes} min · {r.difficulty} · ★ {r.recipe_stars[0]?.count ?? 0} · ⑂ {r.recipe_forks[0]?.count ?? 0}</p>
-          </Link></li>
+          </Link>
+            <p><Link className="underline" href={`/@${r.profiles.username}`}>@{r.profiles.username}</Link> · {r.cook_minutes} min · {r.difficulty} · ★ {r.recipe_stars[0]?.count ?? 0} · ⑂ {r.recipe_forks[0]?.count ?? 0}</p>
+          </li>
         ))}
       </ul>
     </>

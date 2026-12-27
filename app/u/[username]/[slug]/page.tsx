@@ -19,7 +19,7 @@ export default async function Recipe({ params }: { params: Promise<{ username: s
   const sorted = (a: any[]) => a.sort((x, y) => x.position - y.position);
   return (
     <article className="max-w-2xl space-y-4">
-      <p>@{username}{r.visibility !== "public" && " · Draft"}</p>
+      <p><a className="underline" href={`/@${username}`}>@{username}</a>{r.visibility !== "public" && " · Draft"}</p>
       <h1 className="text-4xl">{r.title}</h1>
       {origin && <p>Forked from <a className="underline" href={`/@${origin.original_author}`}>@{origin.original_author}</a></p>}
       <div className="flex gap-3">
@@ -42,7 +42,7 @@ export default async function Recipe({ params }: { params: Promise<{ username: s
         </details>
       ))}
       <h2 className="text-2xl">Comments</h2>
-      {comments?.map((c: any) => <p key={c.id}><b>@{c.profiles?.username ?? "private cook"}</b> {c.body}</p>)}
+      {comments?.map((c: any) => <p key={c.id}>{c.profiles ? <a className="font-bold underline" href={`/@${c.profiles.username}`}>@{c.profiles.username}</a> : <b>private cook</b>} {c.body}</p>)}
       <form action={addComment.bind(null, r.id)} className="space-y-2"><textarea name="body" aria-label="Comment" required maxLength={2000} /><button>Comment</button></form>
     </article>
   );
